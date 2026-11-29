@@ -22,7 +22,7 @@ for cand in (os.path.join(HERE, "src"), os.path.join(HERE, "..", "src")):
 else:
     sys.exit("cannot find the src/ folder next to this script")
 
-from agents import make_agent  # noqa: E402
+from pong_agents import make_agent  # noqa: E402
 from pong_env import PongEnv  # noqa: E402
 
 

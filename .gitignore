@@ -12,3 +12,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# transient checkpoints (keep models/pong_dqn.npz)
+models/*_last.npz

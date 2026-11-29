@@ -20,8 +20,8 @@ for cand in (os.path.join(HERE, "src"), os.path.join(HERE, "..", "src")):
 else:
     sys.exit("cannot find the src/ folder next to this script")
 
-from agents import make_agent  # noqa: E402  # type: ignore[reportMissingImports]
-from evaluate import evaluate, format_table, paired_compare, seeds, summarize, write_csv  # noqa: E402  # type: ignore[reportMissingImports]
+from pong_agents import make_agent  # noqa: E402  # type: ignore[reportMissingImports]
+from pong_eval import evaluate, format_table, paired_compare, seeds, summarize, write_csv  # noqa: E402  # type: ignore[reportMissingImports]
 
 
 def main():

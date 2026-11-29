@@ -211,7 +211,7 @@ to overwrite the shipped checkpoint.
 ```
 roms/   pong_dql.ch8                                  assembled game ROM
 src/    chip8.py  display.py  keyboard.py  main.py    emulator + local play
-        pong_env.py  train_dqn.py  agents.py  evaluate.py    RL layer
+        pong_env.py  train_dqn.py  pong_agents.py  pong_eval.py    RL layer
 tools/  build_pong.py  test_pong.py                   ROM source + tests
         watch_agent.py  benchmark.py  compare_agents.py  make_vi_baseline.py
 models/ pong_dqn.npz  pong_vi.npz                     checkpoints

@@ -22,8 +22,8 @@ for cand in (os.path.join(HERE, "src"), os.path.join(HERE, "..", "src")):
 else:
     sys.exit("cannot find the src/ folder next to this script")
 
-from agents import make_agent  # pyright: ignore[reportMissingImports] # noqa: E402
-from evaluate import evaluate, format_table, seeds, summarize, write_csv  # pyright: ignore[reportMissingImports] # noqa: E402
+from pong_agents import make_agent  # pyright: ignore[reportMissingImports] # noqa: E402
+from pong_eval import evaluate, format_table, seeds, summarize, write_csv  # pyright: ignore[reportMissingImports] # noqa: E402
 
 DEFAULT_AGENTS = ["random", "idle", "track", "top", "bottom", "smart"]
 
