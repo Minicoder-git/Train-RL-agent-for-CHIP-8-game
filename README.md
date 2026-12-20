@@ -26,7 +26,7 @@ python src/train_dqn.py --eval models/pong_dqn.npz --games 20 # headless win rat
 | Tool | Purpose | Output |
 | --- | --- | --- |
 | `src/main.py` | Play the ROM yourself | window |
-| `tools/build_pong.py` | Assemble the Pong ROM from source | `roms/pong_dql.ch8` |
+| `tools/build_pong.py` | Assemble a Pong ROM from source (default bot or harder bot) | `roms/*.ch8` |
 | `tools/test_pong.py` | Headless ROM/emulator test suite (6 checks) | pass/fail |
 | `src/train_dqn.py` | Train Double-DQN, `--watch`, `--eval` | `*.npz`, optional CSV |
 | `tools/watch_agent.py` | Render any agent (learned or scripted) playing | window |
@@ -54,8 +54,15 @@ Agents are frozen during evaluation — no learning happens in a benchmark run.
 
 ```bash
 python tools/build_pong.py                        # roms/pong_dql.ch8, 30 steps/s
-python tools/build_pong.py --ai-rest 8 -o roms/hard.ch8
+python tools/build_pong.py --ai-rest 8 -o roms/pong_hard.ch8
 ```
+
+Two ROMs ship with the repo:
+
+- `roms/pong_dql.ch8` — original bot, `--ai-rest 4`: rests every 4th step → **0.75 px/step**.
+- `roms/pong_hard.ch8` — harder bot for week 8, `--ai-rest 8` (everything else default): rests every
+  8th step → **0.875 px/step**, i.e. 7 moves of 1 px in 8 steps instead of 6. Same game rules,
+  rewards and observation; only the right paddle's rest mask differs (`AI_MASK = 7`).
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -104,8 +111,10 @@ python src/train_dqn.py --help                                  # all flags
 | `--eval MODEL` | — | evaluate a saved model headless |
 | `--games` | `20` | games for `--eval` |
 | `--fps` | `30` | window speed for `--watch` |
+| `--rom ROM` | `roms/pong_dql.ch8` | opponent ROM: easy bot by default, pass `roms/pong_hard.ch8` for the harder bot |
+| `--reward-mode {shaped,paper}` | `shaped` | **training** reward: `shaped` = ours (+1 point, −1 conceded, +0.1 per return); `paper` = the paper's baseline (+1 / −2 per point, +20 win / −20 loss) |
 | `--save` | `pong_dqn.npz` | best checkpoint (relative to CWD) |
-| `--csv` | off | one row per episode (points, paper reward, ε, mean max-Q, …) |
+| `--csv` | off | one row per episode (points, paper reward, training return, ε, mean max-Q, …) |
 | `--episodes`, `--max-steps` | `150`, `6000` | episode cap, steps per episode |
 | `--hit-reward` | `0.1` | bonus for returning the ball (`0` = off) |
 | `--gamma`, `--lr`, `--batch` | `0.99`, `1e-3`, `64` | discount, Adam rate, batch |
@@ -115,6 +124,15 @@ python src/train_dqn.py --help                                  # all flags
 
 Every 20 episodes the greedy policy plays 3 games; if (win rate, score difference) improves, the
 network is saved to `--save`. On exit the current network always goes to `*_last.npz`.
+
+Reward modes. `--reward-mode shaped` (default) is the reward this project proposes: dense points
+`+1 / −1` plus `--hit-reward 0.1` for returning the ball. `--reward-mode paper` reproduces the
+reference paper's reward (`+1` own point, `−2` conceded point, `+20 / −20` at game end); it is kept
+for the baseline comparison. The paper branch ignores `--hit-reward`, so pass `--hit-reward 0` to
+record it as off. `paper_reward` in the CSV is always the paper score of the episode; the
+`shaped_return` column is the return actually trained on (shaped reward under `shaped`, paper
+reward under `paper`). The CSV also records `reward_mode`, `hit_reward`, `seed` and the `rom` file
+on every row, so runs can be aggregated without guessing from the filename.
 
 ### Watch — `tools/watch_agent.py`
 
@@ -191,7 +209,8 @@ to overwrite the shipped checkpoint.
 - **Observation** (7 floats, from the ROM's registers — no pixels): ball x, ball y, vx sign, vy,
   agent paddle centre y, ball−paddle offset, AI paddle centre y.
 - **Reward**: shaped by default (`+1` score, `−1` concede, `+0.1` per return); `reward_mode="paper"`
-  gives `+1 / −2 / ±20`. `obs_mode="pixels"` gives the previous + current 32×64 screens (4096
+  gives the paper baseline's `+1 / −2 / ±20`; train with it via `--reward-mode paper`.
+  `obs_mode="pixels"` gives the previous + current 32×64 screens (4096
   values) instead of the 7 registers.
 - **End**: first to 10 points, or `max_steps` (`info["truncated"]`).
 
@@ -209,7 +228,7 @@ to overwrite the shipped checkpoint.
 ## Layout
 
 ```
-roms/   pong_dql.ch8                                  assembled game ROM
+roms/   pong_dql.ch8  pong_hard.ch8                   game ROMs: original bot / harder bot (ai-rest 8)
 src/    chip8.py  display.py  keyboard.py  main.py    emulator + local play
         pong_env.py  train_dqn.py  pong_agents.py  pong_eval.py    RL layer
 tools/  build_pong.py  test_pong.py                   ROM source + tests

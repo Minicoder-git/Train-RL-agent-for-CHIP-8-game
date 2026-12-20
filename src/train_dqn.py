@@ -159,8 +159,10 @@ def summarize(res):
 # ============================================================================ modes
 def train(args):
     rng = np.random.default_rng(args.seed)
-    env = PongEnv(args.rom, seed=args.seed, hit_reward=args.hit_reward, max_steps=args.max_steps)
-    eval_env = PongEnv(args.rom, seed=args.seed + 12345, hit_reward=0.0, max_steps=args.max_steps)
+    env = PongEnv(args.rom, seed=args.seed, hit_reward=args.hit_reward, max_steps=args.max_steps,
+                  reward_mode=args.reward_mode)
+    eval_env = PongEnv(args.rom, seed=args.seed + 12345, hit_reward=0.0, max_steps=args.max_steps,
+                       reward_mode=args.reward_mode)
     q = QNet((env.obs_dim, 64, 64, env.n_actions), rng)
     target = QNet((env.obs_dim, 64, 64, env.n_actions), rng)
     target.copy_from(q)
@@ -174,7 +176,9 @@ def train(args):
         csv_file = open(args.csv, "w", newline="")
         csv_w = csv.writer(csv_file)
         csv_w.writerow(["episode", "total_steps", "steps", "agent_pts", "ai_pts", "won", "paper_reward",
-                        "shaped_return", "epsilon", "avg_q", "param_sq_norm", "seconds"])
+                        "shaped_return", "epsilon", "avg_q", "param_sq_norm", "seconds",
+                        "reward_mode", "hit_reward", "seed", "rom"])
+        # shaped_return is the return actually optimised: shaped reward, or paper reward when --reward-mode paper.
     print(f"training for up to {args.episodes} episodes (Ctrl+C to stop)\n")
     try:
         for ep in range(1, args.episodes + 1):
@@ -205,7 +209,8 @@ def train(args):
                 paper = ag - 2 * ai + (20 if info["won"] else -20 if lost else 0)
                 csv_w.writerow([ep, total, ep_steps, ag, ai, int(info["won"]), paper, round(ret, 3), round(eps, 4),
                                 round(qsum / max(qn, 1), 5), round(sum(float((v ** 2).sum()) for v in q.p.values()), 4),
-                                round(time.time() - t0, 1)])
+                                round(time.time() - t0, 1), args.reward_mode, args.hit_reward, args.seed,
+                                os.path.basename(env.rom_path)])
                 csv_file.flush()
             if ep % args.log_every == 0:
                 wr = np.mean([w for _, _, w, _ in recent])
@@ -253,7 +258,10 @@ def watch(args):
 
 def parse():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rom", default=None, help="ROM path (default: ../roms/pong_dql.ch8)")
+    ap.add_argument("--rom", default=None, help="ROM path (default: ../roms/pong_dql.ch8, the easy bot)")
+    ap.add_argument("--reward-mode", choices=["shaped", "paper"], default="shaped",
+                    help="REWARD: shaped (ours: +1 point, -1 conceded, +hit_reward per return) or "
+                         "paper (baseline: +1/-2 per point, +20 win / -20 loss). Default: shaped")
     ap.add_argument("--watch", metavar="MODEL", help="play a saved model in a window")
     ap.add_argument("--eval", metavar="MODEL", help="evaluate a saved model headless")
     ap.add_argument("--games", type=int, default=20, help="games for --eval")
